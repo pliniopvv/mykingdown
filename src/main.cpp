@@ -28,11 +28,6 @@ struct Player {
     Texture2D *sprite = nullptr;
 };
 
-struct TileMap {
-    char code;
-    bool through;
-}
-
 std::vector<WorldObject> read_items_lua();
 
 const int MAX_MAP_WIDTH = 512;
@@ -117,7 +112,7 @@ TextMap load_assets() {
 
 Map generate_terrain() {
 
-    Map mapa(MAX_MAP_WIDTH, Cell(MAX_MAP_HEIGHT, 0));
+    Map mapa(MAX_MAP_WIDTH, Cell(MAX_MAP_HEIGHT, TileMap{'g', true}));
     float l = 0.00f;
     float freq = 0.01f;
     int octaves = 8;
@@ -134,8 +129,9 @@ Map generate_terrain() {
             if (val >= max) max = val;
             if (val < min) min = val;
 
-            if (val > 0.50f) mapa[x][y] = 'g';
-            else mapa[x][y] = 'w';
+            mapa[x][y] = (val > 0.50f)
+                        ? TileMap{'g', true}
+                        : TileMap{'w', false};
 
             b += freq;
         }
@@ -151,7 +147,7 @@ void draw_terrain(Map &mapa, TextMap &texturas) {
     for (int x = 0;x < MAX_MAP_WIDTH;x++) {
         Texture2D *t = nullptr;
         for (int y = 0; y < MAX_MAP_HEIGHT;y++) {
-            t = &texturas[mapa[x][y]];
+            t = &texturas[mapa[x][y].code];
             DrawTexture(*t, w*x, h*y, WHITE);
         }
     }

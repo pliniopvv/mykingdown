@@ -1,7 +1,8 @@
+#define SOL_NO_LUA_HPP 1
 #define SOL_ALL_SAFETIES_ON 1
 #define SOL_CHECK_ARGUMENTS 1
 
-#define SOL_LUA_VERSION 505
+#define SOL_LUA_VERSION 504
 
 #include <iostream>
 #include <vector>
@@ -54,8 +55,8 @@ int main(void)
         EndDrawing();
     }
 
-    for (const auto &par : texturas) {
-        UnloadTexture(par.second);
+    for (const auto &[key , texture] : texturas) {
+        UnloadTexture(texture);
     }
     // UnloadTexture(texture);
 

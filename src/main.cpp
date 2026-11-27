@@ -12,6 +12,8 @@
 #include "raylib.h"
 #include "types.hpp"
 
+#include "include/perlin_noise.h"
+
 Map generate_terrain();
 TextMap load_assets();
 void draw_terrain(Map &mapa, TextMap &texturas);
@@ -26,6 +28,11 @@ struct Player {
     Texture2D *sprite = nullptr;
 };
 
+struct TileMap {
+    char code;
+    bool through;
+}
+
 std::vector<WorldObject> read_items_lua();
 
 const int MAX_MAP_WIDTH = 512;
@@ -36,7 +43,7 @@ int main(void)
     const int screenWidth = 800;
     const int screenHeight = 450;
 
-    InitWindow(screenWidth, screenHeight, "raylib [textures] example - logo raylib");
+    InitWindow(screenWidth, screenHeight, "My KingDown");
 
     // geração do mapa
     Map mapa = generate_terrain();
@@ -51,6 +58,13 @@ int main(void)
     player.pos.x = screenWidth/2 - player.sprite->width/2;
     player.pos.y = screenHeight/2 - player.sprite->height/2;
 
+    // Camera2D
+    Camera2D camera = { 0 };
+    camera.target = (Vector2){player.pos.x + 20.0f, player.pos.y + 20.0f};
+    camera.offset = (Vector2){ GetRenderWidth()/2.0f , GetRenderHeight()/2.0f };
+    camera.rotation = 0.0f;
+    camera.zoom = 1.0f;
+
     SetTargetFPS(60);
 
     // Main game loop
@@ -58,17 +72,20 @@ int main(void)
     {
 
         //                                                  UPDATE
-
+        // inputs
         if (IsKeyDown(KEY_S)) player.pos.y += 2.0f;
         if (IsKeyDown(KEY_W)) player.pos.y -= 2.0f;
         if (IsKeyDown(KEY_D)) player.pos.x += 2.0f;
         if (IsKeyDown(KEY_A)) player.pos.x -= 2.0f;
 
-
+        // camera
+        camera.target = (Vector2){player.pos.x + 20.0f, player.pos.y + 20.0f};
 
         //                                                  DRAW
 
+
         BeginDrawing();
+        BeginMode2D(camera);
 
         ClearBackground(RAYWHITE);
 
@@ -76,7 +93,7 @@ int main(void)
         DrawTexture(texturas['p'], player.pos.x, player.pos.y, WHITE);
 
         // DrawText("this IS a texture!", 360, 370, 10, GRAY);
-
+        EndMode2D();
         EndDrawing();
     }
 
@@ -94,24 +111,42 @@ TextMap load_assets() {
     TextMap texturas;
     texturas['p'] = LoadTexture("assets/player.png");
     texturas['g'] = LoadTexture("assets/grass.png");
+    texturas['w'] = LoadTexture("assets/water.png");
     return texturas;
 }
 
 Map generate_terrain() {
 
     Map mapa(MAX_MAP_WIDTH, Cell(MAX_MAP_HEIGHT, 0));
+    float l = 0.00f;
+    float freq = 0.01f;
+    int octaves = 8;
 
+    float max = 0.00f;
+    float min = 0.00f;
+    float val = 0.00f;
+
+    float a = l;
     for (int x = 0;x < MAX_MAP_WIDTH;x++) {
+        float b = 0.00f;
         for (int y = 0; y<MAX_MAP_HEIGHT;y++) {
-            mapa[x][y] = 'g';
+            val = map(perlinNoise(a,b, octaves), -1.0f, 1.0f, 0.0f, 1.0f);
+            if (val >= max) max = val;
+            if (val < min) min = val;
+
+            if (val > 0.50f) mapa[x][y] = 'g';
+            else mapa[x][y] = 'w';
+
+            b += freq;
         }
+        a += freq;
     }
     return mapa;
 }
 
 void draw_terrain(Map &mapa, TextMap &texturas) {
-    int w = 32;
-    int h = 32;
+    int w = 16;
+    int h = 16;
 
     for (int x = 0;x < MAX_MAP_WIDTH;x++) {
         Texture2D *t = nullptr;

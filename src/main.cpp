@@ -20,6 +20,12 @@ struct WorldObject {
     int id;
     std::string sprite;
 };
+
+struct Player {
+    Vector2 pos = {0.0f, 0.0f};
+    Texture2D *sprite = nullptr;
+};
+
 std::vector<WorldObject> read_items_lua();
 
 const int MAX_MAP_WIDTH = 512;
@@ -32,25 +38,44 @@ int main(void)
 
     InitWindow(screenWidth, screenHeight, "raylib [textures] example - logo raylib");
 
+    // geração do mapa
     Map mapa = generate_terrain();
+    // carregament de texturas básicas;
     TextMap texturas = load_assets();
-    Texture2D *player = &texturas['p'];
-
+    // carregamento de itens;
     std::vector<WorldObject> world_items = read_items_lua();
+    
+    // configure player
+    Player player;
+    player.sprite = &texturas['p'];
+    player.pos.x = screenWidth/2 - player.sprite->width/2;
+    player.pos.y = screenHeight/2 - player.sprite->height/2;
 
     SetTargetFPS(60);
 
     // Main game loop
     while (!WindowShouldClose())
     {
+
+        //                                                  UPDATE
+
+        if (IsKeyDown(KEY_S)) player.pos.y += 2.0f;
+        if (IsKeyDown(KEY_W)) player.pos.y -= 2.0f;
+        if (IsKeyDown(KEY_D)) player.pos.x += 2.0f;
+        if (IsKeyDown(KEY_A)) player.pos.x -= 2.0f;
+
+
+
+        //                                                  DRAW
+
         BeginDrawing();
 
         ClearBackground(RAYWHITE);
 
         draw_terrain(mapa, texturas);
-        DrawTexture(texturas['p'], screenWidth/2 - player->width/2, screenHeight/2 - player->height/2, WHITE);
+        DrawTexture(texturas['p'], player.pos.x, player.pos.y, WHITE);
 
-        DrawText("this IS a texture!", 360, 370, 10, GRAY);
+        // DrawText("this IS a texture!", 360, 370, 10, GRAY);
 
         EndDrawing();
     }
